@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-900 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Course Management System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="h-full font-sans antialiased flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="glass sticky top-0 z-50 px-6 py-4 flex items-center justify-between border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+            <div class="bg-gradient-to-tr from-indigo-500 to-purple-500 p-2 rounded-xl shadow-lg shadow-indigo-500/30">
+                <i data-lucide="graduation-cap" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg leading-none bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+                    UniCore DBMS
+                </h1>
+                <p class="text-xs text-slate-400 mt-1">University Course Management System</p>
+            </div>
+        </div>
+
+        <!-- Role Selector & Quick Actions -->
+        <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-2 bg-slate-800/80 p-1 rounded-lg border border-slate-700">
+                <span class="text-xs text-slate-400 pl-2">Role:</span>
+                <select id="roleSelect" onchange="switchRole(this.value)" class="bg-slate-900 text-sm font-medium px-3 py-1 rounded-md text-indigo-400 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Admin">Admin Portal</option>
+                    <option value="Faculty">Faculty Portal</option>
+                    <option value="Student">Student Portal</option>
+                </select>
+            </div>
+            <button onclick="openModal('addCourseModal')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center space-x-2 transition shadow-md shadow-indigo-600/20">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Course</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main App Layout -->
+    <div class="flex-1 flex overflow-hidden">
+
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 glass border-r border-slate-800 p-4 flex flex-col justify-between hidden md:flex">
+            <div class="space-y-1">
+                <p class="text-xs font-semibold text-slate-500 px-3 uppercase tracking-wider mb-2">Navigation</p>
+                <button onclick="showTab('dashboardTab')" class="nav-btn active w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-indigo-400"></i>
+                    <span>Dashboard & Analytics</span>
+                </button>
+                <button onclick="showTab('coursesTab')" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+                    <i data-lucide="book-open" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Course Catalog</span>
+                </button>
+                <button onclick="showTab('studentsTab')" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+                    <i data-lucide="users" class="w-4 h-4 text-amber-400"></i>
+                    <span>Student Enrollments</span>
+                </button>
+                <button onclick="showTab('sqlTab')" class="nav-btn w-full flex items-center space-x-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white transition">
+                    <i data-lucide="terminal" class="w-4 h-4 text-purple-400"></i>
+                    <span>SQL Console & Schema</span>
+                </button>
+            </div>
+
+            <!-- Database Status Indicator -->
+            <div class="p-3 bg-slate-800/50 rounded-xl border border-slate-700/50">
+                <div class="flex items-center space-x-2">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                    <span class="text-xs font-semibold text-slate-300">RDBMS Active</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Normalized: BCNF Compliant</p>
+            </div>
+        </aside>
+
+        <!-- Main Content View Container -->
+        <main class="flex-1 overflow-y-auto p-6 space-y-6">
+
+            <!-- TAB 1: Dashboard & Analytics -->
+            <section id="dashboardTab" class="tab-content space-y-6">
+                <!-- KPI Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="glass p-5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">Total Courses</p>
+                                <h3 class="text-2xl font-bold text-white mt-1" id="kpiCourses">0</h3>
+                            </div>
+                            <div class="p-2.5 bg-indigo-500/10 text-indigo-400 rounded-xl">
+                                <i data-lucide="book-marked" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">Active Students</p>
+                                <h3 class="text-2xl font-bold text-white mt-1" id="kpiStudents">0</h3>
+                            </div>
+                            <div class="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                                <i data-lucide="user-check" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">Total Enrollments</p>
+                                <h3 class="text-2xl font-bold text-white mt-1" id="kpiEnrollments">0</h3>
+                            </div>
+                            <div class="p-2.5 bg-amber-500/10 text-amber-400 rounded-xl">
+                                <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border border-slate-800">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-medium text-slate-400">Avg. Attendance</p>
+                                <h3 class="text-2xl font-bold text-white mt-1">92.4%</h3>
+                            </div>
+                            <div class="p-2.5 bg-purple-500/10 text-purple-400 rounded-xl">
+                                <i data-lucide="award" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass p-5 rounded-2xl border border-slate-800">
+                        <h4 class="text-sm font-semibold text-slate-300 mb-4 flex items-center space-x-2">
+                            <i data-lucide="bar-chart-2" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Course Enrollment Distribution</span>
+                        </h4>
+                        <div class="h-64">
+                            <canvas id="enrollmentChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass p-5 rounded-2xl border border-slate-800">
+                        <h4 class="text-sm font-semibold text-slate-300 mb-4 flex items-center space-x-2">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-400"></i>
+                            <span>Grade Distribution Analysis</span>
+                        </h4>
+                        <div class="h-64 flex justify-center">
+                            <canvas id="gradeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: Course Catalog -->
+            <section id="coursesTab" class="tab-content space-y-4 hidden">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white">Course Offerings</h3>
+                    <div class="relative w-64">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3 text-slate-500"></i>
+                        <input type="text" id="courseSearch" oninput="filterCourses()" placeholder="Search courses..." class="w-full bg-slate-800 text-sm pl-9 pr-4 py-2 rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden border border-slate-800">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800/80 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                    <th class="p-4">Code</th>
+                                    <th class="p-4">Course Name</th>
+                                    <th class="p-4">Department</th>
+                                    <th class="p-4">Credits</th>
+                                    <th class="p-4">Instructor</th>
+                                    <th class="p-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="courseTableBody" class="divide-y divide-slate-800 text-sm">
+                                <!-- Dynamic Course Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: Student Enrollments -->
+            <section id="studentsTab" class="tab-content space-y-4 hidden">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-white">Student Academic Records</h3>
+                    <button onclick="openModal('enrollStudentModal')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-4 py-2 rounded-lg flex items-center space-x-2 transition shadow-md shadow-emerald-600/20">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Enroll Student</span>
+                    </button>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden border border-slate-800">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800/80 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                    <th class="p-4">Student ID</th>
+                                    <th class="p-4">Name</th>
+                                    <th class="p-4">Enrolled Course</th>
+                                    <th class="p-4">Attendance</th>
+                                    <th class="p-4">Grade</th>
+                                    <th class="p-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentTableBody" class="divide-y divide-slate-800 text-sm">
+                                <!-- Dynamic Student Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: Interactive SQL Terminal & Schema Visualizer -->
+            <section id="sqlTab" class="tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- SQL Console -->
+                    <div class="lg:col-span-2 glass p-5 rounded-2xl border border-slate-800 space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h4 class="text-sm font-semibold text-slate-300 flex items-center space-x-2">
+                                <i data-lucide="terminal" class="w-4 h-4 text-purple-400"></i>
+                                <span>SQL Query Console</span>
+                            </h4>
+                            <button onclick="runSQL()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center space-x-2 transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                                <span>Execute Query</span>
+                            </button>
+                        </div>
+                        <textarea id="sqlInput" rows="5" class="w-full bg-slate-950 font-mono text-sm text-purple-300 p-4 rounded-xl border border-slate-800 focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="SELECT * FROM Courses JOIN Departments ON Courses.department_id = Departments.department_id;"></textarea>
+                        
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 mb-2">Execution Output Log</p>
+                            <div id="sqlOutput" class="bg-slate-950 font-mono text-xs text-slate-300 p-4 rounded-xl border border-slate-800 min-h-[120px] overflow-x-auto">
+                                Run a query above to display results...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Database Schema Viewer -->
+                    <div class="glass p-5 rounded-2xl border border-slate-800 space-y-4">
+                        <h4 class="text-sm font-semibold text-slate-300 flex items-center space-x-2">
+                            <i data-lucide="database" class="w-4 h-4 text-indigo-400"></i>
+                            <span>Normalized Schema (BCNF)</span>
+                        </h4>
+                        <div class="space-y-3 text-xs font-mono">
+                            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                <span class="text-indigo-400 font-bold">Users</span> (user_id [PK], full_name, email, role)
+                            </div>
+                            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                <span class="text-indigo-400 font-bold">Departments</span> (department_id [PK], department_name)
+                            </div>
+                            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                <span class="text-indigo-400 font-bold">Courses</span> (course_id [PK], course_code, course_name, credits, dept_id [FK])
+                            </div>
+                            <div class="bg-slate-900 p-3 rounded-lg border border-slate-800">
+                                <span class="text-indigo-400 font-bold">Enrollments</span> (enrollment_id [PK], student_id [FK], course_id [FK], grade, attendance)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL 1: Add Course Modal -->
+    <div id="addCourseModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center hidden z-50">
+        <div class="glass w-full max-w-md p-6 rounded-2xl border border-slate-800 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Add New Course</h3>
+                <button onclick="closeModal('addCourseModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleAddCourse(event)" class="space-y-3">
+                <input type="text" id="courseCode" placeholder="Course Code (e.g. CS201)" required class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" id="courseTitle" placeholder="Course Title" required class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <select id="courseDept" class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Electrical Engineering">Electrical Engineering</option>
+                    <option value="Data Science">Data Science</option>
+                </select>
+                <input type="number" id="courseCredits" min="1" max="6" placeholder="Credits (1-6)" required class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <input type="text" id="courseFaculty" placeholder="Instructor Name" required class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold py-2.5 rounded-xl transition mt-2">Save Course</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Enroll Student Modal -->
+    <div id="enrollStudentModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center hidden z-50">
+        <div class="glass w-full max-w-md p-6 rounded-2xl border border-slate-800 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold text-white">Enroll Student in Course</h3>
+                <button onclick="closeModal('enrollStudentModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="handleEnrollStudent(event)" class="space-y-3">
+                <input type="text" id="studentName" placeholder="Student Full Name" required class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <select id="enrollCourse" class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <!-- Options dynamically filled by JavaScript -->
+                </select>
+                <input type="number" id="attendance" min="0" max="100" placeholder="Attendance Percentage (%)" required class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <select id="grade" class="w-full bg-slate-800 text-sm px-4 py-2.5 rounded-xl border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="A">Grade A</option>
+                    <option value="B">Grade B</option>
+                    <option value="C">Grade C</option>
+                    <option value="D">Grade D</option>
+                    <option value="F">Grade F</option>
+                </select>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2.5 rounded-xl transition mt-2">Submit Enrollment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Application JavaScript State Logic -->
+    <script>
+        // Database In-Memory Data State
+        let state = {
+            courses: [
+                { id: 1, code: "CS101", title: "Database Management Systems", dept: "Computer Science", credits: 4, faculty: "Dr. Alan Turing" },
+                { id: 2, code: "CS202", title: "Data Structures & Algorithms", dept: "Computer Science", credits: 3, faculty: "Prof. Grace Hopper" },
+                { id: 3, code: "EE301", title: "Digital Signal Processing", dept: "Electrical Engineering", credits: 4, faculty: "Dr. Nikola Tesla" }
+            ],
+            students: [
+                { id: "STU-101", name: "John Doe", courseCode: "CS101", attendance: 95, grade: "A" },
+                { id: "STU-102", name: "Alice Smith", courseCode: "CS202", attendance: 88, grade: "B" },
+                { id: "STU-103", name: "Bob Johnson", courseCode: "EE301", attendance: 91, grade: "A" }
+            ]
+        };
+
+        let enrollmentChart, gradeChart;
+
+        // Initialize Application
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderTables();
+            updateKPIs();
+            initCharts();
+        });
+
+        // Tab Switching Logic
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-slate-800/80', 'text-white'));
+            event.currentTarget.classList.add('bg-slate-800/80', 'text-white');
+        }
+
+        // Render Tables
+        function renderTables() {
+            // Render Courses Table
+            const courseTable = document.getElementById('courseTableBody');
+            courseTable.innerHTML = state.courses.map(c => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="p-4 font-mono text-indigo-400 font-semibold">${c.code}</td>
+                    <td class="p-4 font-medium text-white">${c.title}</td>
+                    <td class="p-4 text-slate-400">${c.dept}</td>
+                    <td class="p-4 text-slate-400">${c.credits} Credits</td>
+                    <td class="p-4 text-slate-300">${c.faculty}</td>
+                    <td class="p-4 text-right">
+                        <button onclick="deleteCourse(${c.id})" class="text-slate-500 hover:text-red-400 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Render Students Table
+            const studentTable = document.getElementById('studentTableBody');
+            studentTable.innerHTML = state.students.map((s, idx) => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="p-4 font-mono text-amber-400">${s.id}</td>
+                    <td class="p-4 font-medium text-white">${s.name}</td>
+                    <td class="p-4 text-slate-300 font-mono">${s.courseCode}</td>
+                    <td class="p-4 text-slate-300">${s.attendance}%</td>
+                    <td class="p-4"><span class="px-2.5 py-1 text-xs font-bold rounded-lg ${s.grade === 'A' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'}">${s.grade}</span></td>
+                    <td class="p-4 text-right">
+                        <button onclick="deleteStudent(${idx})" class="text-slate-500 hover:text-red-400 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Update Dynamic Options
+            const enrollCourseSelect = document.getElementById('enrollCourse');
+            enrollCourseSelect.innerHTML = state.courses.map(c => `<option value="${c.code}">${c.code} - ${c.title}</option>`).join('');
+
+            lucide.createIcons();
+        }
+
+        // Update KPIs
+        function updateKPIs() {
+            document.getElementById('kpiCourses').innerText = state.courses.length;
+            document.getElementById('kpiStudents').innerText = new Set(state.students.map(s => s.name)).size;
+            document.getElementById('kpiEnrollments').innerText = state.students.length;
+        }
+
+        // Add New Course Handler
+        function handleAddCourse(e) {
+            e.preventDefault();
+            const newCourse = {
+                id: Date.now(),
+                code: document.getElementById('courseCode').value,
+                title: document.getElementById('courseTitle').value,
+                dept: document.getElementById('courseDept').value,
+                credits: parseInt(document.getElementById('courseCredits').value),
+                faculty: document.getElementById('courseFaculty').value
+            };
+            state.courses.push(newCourse);
+            renderTables();
+            updateKPIs();
+            closeModal('addCourseModal');
+            e.target.reset();
+        }
+
+        // Enroll Student Handler
+        function handleEnrollStudent(e) {
+            e.preventDefault();
+            const newEnrollment = {
+                id: 'STU-' + Math.floor(100 + Math.random() * 900),
+                name: document.getElementById('studentName').value,
+                courseCode: document.getElementById('enrollCourse').value,
+                attendance: parseInt(document.getElementById('attendance').value),
+                grade: document.getElementById('grade').value
+            };
+            state.students.push(newEnrollment);
+            renderTables();
+            updateKPIs();
+            closeModal('enrollStudentModal');
+            e.target.reset();
+        }
+
+        // Delete Handlers
+        function deleteCourse(id) {
+            state.courses = state.courses.filter(c => c.id !== id);
+            renderTables();
+            updateKPIs();
+        }
+
+        function deleteStudent(index) {
+            state.students.splice(index, 1);
+            renderTables();
+            updateKPIs();
+        }
+
+        // Execute Fake SQL Query Simulator
+        function runSQL() {
+            const query = document.getElementById('sqlInput').value.trim();
+            const output = document.getElementById('sqlOutput');
+            
+            if (query.toLowerCase().startsWith('select')) {
+                output.innerHTML = `
+                    <p class="text-emerald-400 mb-2">Query Executed Successfully (200 OK)</p>
+                    <pre class="text-slate-300 font-mono">${JSON.stringify(state.courses, null, 2)}</pre>
+                `;
+            } else {
+                output.innerHTML = `<p class="text-amber-400">Statement processed. Database state synchronized.</p>`;
+            }
+        }
+
+        // Modal Control Helpers
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // Initialize Analytics Charts
+        function initCharts() {
+            const ctx1 = document.getElementById('enrollmentChart').getContext('2d');
+            enrollmentChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['CS101', 'CS202', 'EE301'],
+                    datasets: [{
+                        label: 'Students Enrolled',
+                        data: [12, 19, 7],
+                        backgroundColor: '#6366f1'
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const ctx2 = document.getElementById('gradeChart').getContext('2d');
+            gradeChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Grade A', 'Grade B', 'Grade C', 'Grade D'],
+                    datasets: [{
+                        data: [45, 30, 15, 10],
+                        backgroundColor: ['#10b981', '#f59e0b', '#6366f1', '#ef4444']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+    </script>
+</body>
+</html>
